@@ -8,7 +8,24 @@ Open Source DDNS, with connectors
 
 ## Installation
 
-Use pip and the requirements.txt file
+On Linux, download or clone this repository and run:
+
+```bash
+bash install.sh
+```
+
+The script downloads the latest published stable GitHub release into
+`./my_ddns`, creates an isolated Python virtual environment, and installs
+that release's dependencies. It requires curl and Python 3.10+ with venv
+support. On Debian/Ubuntu, use `bash install.sh --install-deps` to explicitly
+install the OS prerequisites first. To choose another destination, pass
+`--dest /path/to/my_ddns`. An existing destination is never overwritten.
+
+After creating your connector configuration (`config.txt`) in the installed
+directory, run `./venv/bin/python main.py` from that directory. Installation
+does not start the updater or modify DNS records.
+
+For a manual installation, use pip and the requirements.txt file.
 
 ## Usage
 
