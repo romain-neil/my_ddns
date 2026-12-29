@@ -1,15 +1,36 @@
 import unittest
-from unittest.mock import mock_open, patch
+from ipaddress import IPv6Address
+from unittest.mock import call, mock_open, patch
 
 import main
 
 
-class UpdateIntervalTests(unittest.TestCase):
+class MainTests(unittest.TestCase):
     def setUp(self):
         connector = patch('main.PowerDnsConnector')
         self.connector = connector.start()
         self.addCleanup(connector.stop)
         self.connector.return_value.get_optionals_parameters.return_value = []
+
+    def test_only_updates_addresses_changed_in_the_current_poll(self):
+        domain = 'home.example.org.'
+        argv = ['main.py', '--type=power_dns', '--domain=' + domain]
+        ipv4 = ['192.0.2.1', '192.0.2.2', '192.0.2.2', '192.0.2.2']
+        first, second = IPv6Address('2001:db8::1'), IPv6Address('2001:db8::2')
+        with patch('main.sys.argv', argv), \
+                patch('main.get_public_ip', side_effect=ipv4), \
+                patch('main.get_public_ipv6', side_effect=[first, first, first, second]), \
+                patch('main.info'), \
+                patch('main.time.sleep', side_effect=[None, None, None, StopIteration]):
+            with self.assertRaises(StopIteration):
+                main.main()
+
+        self.assertEqual(self.connector.return_value.update_dns.call_args_list, [
+            call(domain, '192.0.2.1'),
+            call(domain, first),
+            call(domain, '192.0.2.2'),
+            call(domain, second),
+        ])
 
     def assert_first_sleep(self, argv, expected):
         with patch('main.sys.argv', argv), \
